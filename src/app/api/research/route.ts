@@ -21,5 +21,11 @@ export async function POST(req: Request) {
       sources: [{ label: "Binance", url: c.sourceUrl }]
     }});
     return NextResponse.json({ report: saved });
-  } catch (e: any) { return NextResponse.json({ error: e.message || "Research failed." }, { status: e.message === "UNAUTHORIZED" ? 401 : 400 }); }
+  } catch (e: any) {
+    console.error("[Research API] Report creation failed", {
+      error: e instanceof Error ? e.message : String(e),
+      stack: e instanceof Error ? e.stack : undefined
+    });
+    return NextResponse.json({ error: e.message || "Research failed." }, { status: e.message === "UNAUTHORIZED" ? 401 : 400 });
+  }
 }
