@@ -18,7 +18,7 @@ export async function POST(req: Request) {
       userId: user.id, assetId: asset.id, title: `${c.name} (${c.symbol})`,
       score: report.score, thesis: report.thesis, bullCase: report.bullCase,
       baseCase: report.baseCase, bearCase: report.bearCase, risks: report.risks,
-      sources: [{ label: "CoinGecko", url: c.sourceUrl }]
+      sources: [{ label: "Binance", url: c.sourceUrl }]
     }});
     return NextResponse.json({ report: saved });
   } catch (e: any) { return NextResponse.json({ error: e.message || "Research failed." }, { status: e.message === "UNAUTHORIZED" ? 401 : 400 }); }

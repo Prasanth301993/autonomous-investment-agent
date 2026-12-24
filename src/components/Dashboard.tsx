@@ -29,9 +29,9 @@ export default function Dashboard({email,initialTrades,initialReports,initialSca
     </div>
     {message&&<p className={message.toLowerCase().includes("error")?"error":"success"}>{message}</p>}
     <section className="panel"><div className="top"><h2>Market discovery</h2><button className="btn" disabled={busy} onClick={scan}>{busy?"Working…":"Run scan"}</button></div>
-      <p className="muted">CoinGecko volume-ranked crypto scan and SEC issuer directory. SEC issuer listings are not live stock prices.</p>
-      {candidates.length>0&&<div style={{overflowX:"auto"}}><table className="table"><thead><tr><th>Asset</th><th>USD price</th><th>24h</th><th>Market cap</th><th>Screen</th><th>Action</th></tr></thead><tbody>
-        {candidates.slice(0,20).map(c=><tr key={c.id}><td><b>{c.name}</b><br/><small>{c.symbol}</small></td><td>${c.priceUsd.toLocaleString()}</td><td>{c.change24h.toFixed(2)}%</td><td>${(c.marketCap/1e9).toFixed(2)}B</td><td><span className="pill">{c.score}/100</span></td><td><button className="btn secondary" disabled={busy} onClick={()=>research(c)}>Research</button><br/><a href={c.sourceUrl} target="_blank" rel="noreferrer"><small>CoinGecko source</small></a></td></tr>)}
+      <p className="muted">Binance USDT volume-ranked crypto scan and SEC issuer directory. SEC issuer listings are not live stock prices.</p>
+      {candidates.length>0&&<div style={{overflowX:"auto"}}><table className="table"><thead><tr><th>Asset</th><th>USD price</th><th>24h</th><th>24h volume</th><th>Screen</th><th>Action</th></tr></thead><tbody>
+        {candidates.slice(0,20).map(c=><tr key={c.id}><td><b>{c.name}</b><br/><small>{c.symbol}</small></td><td>${c.priceUsd.toLocaleString()}</td><td>{c.change24h.toFixed(2)}%</td><td>${(c.volume24h/1e6).toFixed(2)}M</td><td><span className="pill">{c.score}/100</span></td><td><button className="btn secondary" disabled={busy} onClick={()=>research(c)}>Research</button><br/><a href={c.sourceUrl} target="_blank" rel="noreferrer"><small>Binance source</small></a></td></tr>)}
       </tbody></table></div>}
     </section>
     <section className="panel"><h2>Record simulated trade</h2><form onSubmit={addTrade}>

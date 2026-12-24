@@ -1,6 +1,6 @@
 # Autonomous Investment Agent
 
-A private Next.js + TypeScript investment research dashboard with CoinGecko discovery, SEC issuer-directory lookup, OpenAI-assisted research, Neon/PostgreSQL persistence, authentication, paper trading and scheduled scans.
+A private Next.js + TypeScript investment research dashboard with Binance discovery, SEC issuer-directory lookup, OpenAI-assisted research, Neon/PostgreSQL persistence, authentication, paper trading and scheduled scans.
 
 ## Important scope and safety
 
@@ -21,10 +21,10 @@ The sample paper ledger starts at USD 1,000 for demonstration. It does not conve
 - Next.js 15 / React 19 / TypeScript
 - Prisma 6 / Neon PostgreSQL
 - OpenAI Responses API for research text
-- CoinGecko markets endpoint
+- Binance public 24-hour ticker endpoint
 - SEC EDGAR company ticker directory
 - Vercel Cron
-- Optional Telegram variables reserved for a later notification module
+- Optional SMTP email notifications for scheduled scans
 
 ## Mobile-first setup with GitHub Codespaces
 
@@ -40,8 +40,9 @@ The sample paper ledger starts at USD 1,000 for demonstration. It does not conve
 
 5. Create a Neon PostgreSQL project. Copy its pooled or direct connection string into `DATABASE_URL` and retain `sslmode=require`.
 6. Generate two random secrets (at least 32 characters) for `AUTH_SECRET` and `CRON_SECRET`. Set a unique email and a strong initial admin password (16+ characters).
-7. Add your OpenAI API key to `OPENAI_API_KEY` if you want AI research. Optionally set `OPENAI_API_URL` to use an OpenAI-compatible API, and set `OPENAI_MODEL` to choose the model. Add a CoinGecko Demo API key if required by your usage.
-8. Run:
+7. Add your OpenAI API key to `OPENAI_API_KEY` if you want AI research. Optionally set `OPENAI_API_URL` to use an OpenAI-compatible API, and set `OPENAI_MODEL` to choose the model. Binance market discovery uses the public `/api/v3/ticker/24hr` endpoint by default. `BINANCE_API_KEY` is optional and `BINANCE_API_SECRET` is not used by this paper-trading build.
+8. To receive the daily cron result by email, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, and `NOTIFICATION_EMAIL_TO`. The notification email is skipped if the SMTP configuration is incomplete.
+9. Run:
 
    ```bash
    npx prisma generate
@@ -49,15 +50,15 @@ The sample paper ledger starts at USD 1,000 for demonstration. It does not conve
    npm run dev
    ```
 
-9. Open the forwarded port 3000. Sign in by choosing **Create first admin** once. It must match the environment values.
-10. Run a market scan, request research and test simulated buys/sells.
+10. Open the forwarded port 3000. Sign in by choosing **Create first admin** once. It must match the environment values.
+11. Run a market scan, request research and test simulated buys/sells.
 
 ## Vercel deployment
 
 1. Import the private GitHub repository into Vercel.
 2. Add all required environment variables from `.env.example` in Vercel Project Settings → Environment Variables.
 3. Set `DATABASE_URL`, `AUTH_SECRET`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD`, `CRON_SECRET`.
-4. Optional: set `OPENAI_API_KEY`, `OPENAI_API_URL`, `OPENAI_MODEL`, `COINGECKO_API_KEY`.
+4. Optional: set `OPENAI_API_KEY`, `OPENAI_API_URL`, `OPENAI_MODEL`, `BINANCE_API_BASE_URL`, `BINANCE_WEBSOCKET_URL`. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, and `NOTIFICATION_EMAIL_TO` for cron email notifications. Do not configure Binance trading credentials unless live execution is separately reviewed and implemented.
 5. Deploy. Ensure the Neon database is reachable and run migrations as part of the deployment workflow (`npx prisma migrate deploy`).
 6. Vercel Cron invokes `/api/cron/daily` with `Authorization: Bearer <CRON_SECRET>` only if the project is configured to send the expected header. If your Vercel Cron setup does not attach this header, use a protected external scheduler or add a verified Vercel cron authentication mechanism; do not make the route public.
 
@@ -66,7 +67,7 @@ The sample paper ledger starts at USD 1,000 for demonstration. It does not conve
 - `POST /api/auth/bootstrap` — one-time initial admin setup
 - `POST /api/auth/login` — sign in
 - `POST /api/auth/logout` — sign out
-- `GET /api/scan` — authenticated CoinGecko + SEC directory scan
+- `GET /api/scan` — authenticated Binance + SEC directory scan
 - `POST /api/research` — authenticated AI-assisted report
 - `GET /api/portfolio` — authenticated paper ledger
 - `POST /api/portfolio` — paper buy/sell with cash/position validation
