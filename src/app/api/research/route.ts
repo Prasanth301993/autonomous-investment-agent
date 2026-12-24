@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { analyse } from "@/lib/research";
-const schema = z.object({ id: z.string(), symbol: z.string(), name: z.string(), priceUsd: z.number(), change24h: z.number(), marketCap: z.number(), volume24h: z.number(), score: z.number().int(), sourceUrl: z.string().url() });
+const schema = z.object({ id: z.string(), symbol: z.string(), name: z.string(), priceUsd: z.number(), priceAed: z.number(), change24h: z.number(), marketCap: z.number(), volume24h: z.number(), score: z.number().int(), sourceUrl: z.string().url() });
 export async function POST(req: Request) {
   try {
     const user = await requireUser();

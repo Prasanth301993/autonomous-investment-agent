@@ -38,7 +38,7 @@ model Trade {
   fees       Decimal  @default(0) @db.Decimal(24, 8)
   mode       String   @default("PAPER")
   status     String   @default("FILLED")
-  orderRef   String?
+  orderRef   String?  @unique
   notes      String?
   executedAt DateTime @default(now())
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)

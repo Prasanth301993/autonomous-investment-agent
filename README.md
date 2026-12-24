@@ -14,7 +14,7 @@ Cash-only design requirements:
 - Reinvest only realised net profits after fees.
 - A hard-coded order validator rejects buys above available paper cash and sells above long holdings.
 
-The sample paper ledger starts at USD 1,000 for demonstration. It does not convert the stated INR 1,000 starting capital to USD. Add a properly sourced FX conversion before treating this as a currency-accurate ledger.
+The sample paper ledger starts at AED 75 for demonstration. Binance crypto prices are converted to AED using the configured live USD/AED exchange-rate API.
 
 ## Stack
 
@@ -25,6 +25,17 @@ The sample paper ledger starts at USD 1,000 for demonstration. It does not conve
 - SEC EDGAR company ticker directory
 - Vercel Cron
 - Optional SMTP email notifications for scheduled scans
+- AED paper ledger with live USD/AED exchange-rate data
+- Optional Binance Spot paper/live trading controlled by `TRADING_MODE`
+
+## Binance trading modes
+
+- `TRADING_MODE="paper"` and `LIVE_TRADING_ENABLED="false"` use the simulated AED ledger.
+- `TRADING_MODE="live"` and `LIVE_TRADING_ENABLED="true"` enable Binance Spot orders.
+- `BINANCE_TRADING_ENV="testnet"` uses Binance testnet; `BINANCE_TRADING_ENV="production"` uses Binance production.
+- Production additionally requires `LIVE_TRADING_PRODUCTION_CONFIRMATION="I_UNDERSTAND_REAL_TRADES"`.
+- Live orders use `LIVE_TRADING_MAX_NOTIONAL_USDT` as a pre-execution USDT order cap.
+- Keep Binance API permissions limited to Spot trading and do not enable withdrawal permissions.
 
 ## Mobile-first setup with GitHub Codespaces
 
@@ -41,6 +52,7 @@ The sample paper ledger starts at USD 1,000 for demonstration. It does not conve
 5. Create a Neon PostgreSQL project. Copy its pooled or direct connection string into `DATABASE_URL` and retain `sslmode=require`.
 6. Generate two random secrets (at least 32 characters) for `AUTH_SECRET` and `CRON_SECRET`. Set a unique email and a strong initial admin password (16+ characters).
 7. Add your OpenAI API key to `OPENAI_API_KEY` if you want AI research. Optionally set `OPENAI_API_URL` to use an OpenAI-compatible API, and set `OPENAI_MODEL` to choose the model. Binance market discovery uses the public `/api/v3/ticker/24hr` endpoint by default. `BINANCE_API_KEY` is optional and `BINANCE_API_SECRET` is not used by this paper-trading build.
+   Crypto prices are displayed in AED using `USD_AED_API_URL`; paper cash starts at `PAPER_INITIAL_CAPITAL_AED`.
 8. To receive the daily cron result by email, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, and `NOTIFICATION_EMAIL_TO`. The notification email is skipped if the SMTP configuration is incomplete.
 9. Run:
 
@@ -76,7 +88,7 @@ The sample paper ledger starts at USD 1,000 for demonstration. It does not conve
 
 ## Known MVP limitations
 
-- Paper cash is a USD 1,000 demo ledger; INR-to-USD conversion is not implemented.
+- Paper cash is an AED 75 demo ledger; existing trades created before the AED change may need a currency conversion or migration.
 - Portfolio mark-to-market/unrealised P&L and weighted average cost across multiple assets need a dedicated valuation feed and robust ledger.
 - Research scoring is a screening heuristic; it is not a prediction or buy signal.
 - SEC directory endpoint provides issuer/ticker reference data, not real-time prices or comprehensive fundamentals.

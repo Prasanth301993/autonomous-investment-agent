@@ -1,15 +1,30 @@
 export type CryptoCandidate = {
   id: string; symbol: string; name: string; priceUsd: number; change24h: number;
-  marketCap: number; volume24h: number; score: number; sourceUrl: string;
+  marketCap: number; volume24h: number; priceAed: number; score: number; sourceUrl: string;
 };
+
+export async function getUsdAedRate(): Promise<number> {
+  const url = process.env.USD_AED_API_URL || "https://open.er-api.com/v6/latest/USD";
+  const response = await fetch(url, { next: { revalidate: 3600 } });
+  if (!response.ok) throw new Error(`USD/AED exchange-rate API error: ${response.status}`);
+  const data = await response.json();
+  const rate = Number(data?.rates?.AED);
+  if (!Number.isFinite(rate) || rate <= 0) throw new Error("USD/AED exchange-rate API returned an invalid rate.");
+  return rate;
+}
+
 export async function scanCrypto(): Promise<CryptoCandidate[]> {
   const baseUrl = (process.env.BINANCE_API_BASE_URL || "https://api.binance.com").replace(/\/$/, "");
   const endpoint = `${baseUrl}/api/v3/ticker/24hr`;
   const headers: Record<string, string> = { accept: "application/json" };
   if (process.env.BINANCE_API_KEY) headers["X-MBX-APIKEY"] = process.env.BINANCE_API_KEY;
   let response: Response;
+  let usdAedRate: number;
   try {
-    response = await fetch(endpoint, { headers, next: { revalidate: 600 } });
+    [response, usdAedRate] = await Promise.all([
+      fetch(endpoint, { headers, next: { revalidate: 600 } }),
+      getUsdAedRate()
+    ]);
   } catch (error: unknown) {
     console.error("[Binance] Request failed", {
       endpoint,
@@ -59,6 +74,7 @@ export async function scanCrypto(): Promise<CryptoCandidate[]> {
         symbol,
         name: symbol,
         priceUsd: Number(row.lastPrice || 0),
+        priceAed: Number(row.lastPrice || 0) * usdAedRate,
         change24h: change,
         marketCap: 0,
         volume24h: volume,
