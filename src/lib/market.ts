@@ -4,16 +4,45 @@ export type CryptoCandidate = {
 };
 export async function scanCrypto(): Promise<CryptoCandidate[]> {
   const baseUrl = (process.env.BINANCE_API_BASE_URL || "https://api.binance.com").replace(/\/$/, "");
+  const endpoint = `${baseUrl}/api/v3/ticker/24hr`;
   const headers: Record<string, string> = { accept: "application/json" };
   if (process.env.BINANCE_API_KEY) headers["X-MBX-APIKEY"] = process.env.BINANCE_API_KEY;
-  const response = await fetch(`${baseUrl}/api/v3/ticker/24hr`, {
-    headers,
-    next: { revalidate: 600 }
-  });
-  if (!response.ok) throw new Error(`Binance API error: ${response.status}`);
+  let response: Response;
+  try {
+    response = await fetch(endpoint, { headers, next: { revalidate: 600 } });
+  } catch (error: unknown) {
+    console.error("[Binance] Request failed", {
+      endpoint,
+      error: error instanceof Error ? error.message : String(error)
+    });
+    throw new Error("Binance request failed.");
+  }
 
-  const rows = await response.json();
-  if (!Array.isArray(rows)) throw new Error("Binance returned an invalid market response.");
+  if (!response.ok) {
+    const responseBody = (await response.text()).slice(0, 500);
+    console.error("[Binance] API returned an error", {
+      endpoint,
+      status: response.status,
+      statusText: response.statusText,
+      responseBody
+    });
+    throw new Error(`Binance API error: ${response.status}`);
+  }
+
+  let rows: unknown;
+  try {
+    rows = await response.json();
+  } catch (error: unknown) {
+    console.error("[Binance] Invalid JSON response", {
+      endpoint,
+      error: error instanceof Error ? error.message : String(error)
+    });
+    throw new Error("Binance returned invalid JSON.");
+  }
+  if (!Array.isArray(rows)) {
+    console.error("[Binance] Unexpected response shape", { endpoint, responseType: typeof rows });
+    throw new Error("Binance returned an invalid market response.");
+  }
 
   return rows
     .filter((row: any) => typeof row?.symbol === "string" && row.symbol.endsWith("USDT"))
@@ -34,7 +63,9 @@ export async function scanCrypto(): Promise<CryptoCandidate[]> {
         marketCap: 0,
         volume24h: volume,
         score,
-        sourceUrl: `https://www.binance.com/en/trade/${symbol}_USDT`
+        sourceUrl: baseUrl.includes("testnet.binance.vision")
+          ? "https://testnet.binance.vision/"
+          : `https://www.binance.com/en/trade/${symbol}_USDT`
       };
     })
     .sort((a: CryptoCandidate, b: CryptoCandidate) => b.volume24h - a.volume24h)

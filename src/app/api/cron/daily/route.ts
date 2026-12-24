@@ -14,5 +14,11 @@ export async function GET(req: Request) {
       html: `<p>The daily Binance market scan completed successfully with <b>${candidates.length}</b> USDT candidates.</p><p>No orders were placed.</p>`
     });
     return NextResponse.json({ ok: true, candidates: candidates.length, emailSent });
-  } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 502 }); }
+  } catch (e: any) {
+    console.error("[Cron API] Daily market scan failed", {
+      error: e instanceof Error ? e.message : String(e),
+      stack: e instanceof Error ? e.stack : undefined
+    });
+    return NextResponse.json({ error: e.message }, { status: 502 });
+  }
 }
